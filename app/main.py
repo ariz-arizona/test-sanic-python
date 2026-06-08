@@ -1,18 +1,37 @@
 import os
 import datetime
-from sanic import Sanic, response, exceptions
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy import select
 import jwt
+from sanic import Sanic, Request, response
+from sanic.exceptions import Unauthorized
+from sanic_ext import Extend, openapi, validate
+from sanic_ext.extensions.openapi.definitions import Server
+from sqlalchemy import select
 
 from models import User
-from database import verify_password, engine, AsyncSessionLocal
-
-app = Sanic("MySanicApp")
+from database import verify_password, AsyncSessionLocal
+from schemas import LoginRequest
 
 SECRET_KEY = os.getenv("SECRET_KEY", "super_secret_random_string_do_not_share")
 ALGORITHM = os.getenv("ALGORITHM", "HS256") 
 
+app = Sanic("MySanicApp")
+Extend(app, config={
+    "oas_ui_swagger": True,
+    "oas_url_prefix": "/docs",
+    "oas_ui_config": {
+        "tryItOutEnabled": True,
+        "supportedSubmitMethods": ["get", "post", "put", "delete", "patch"],
+        "defaultModelExpandDepth": 3,
+    },
+    "oas_autospec": True, 
+})
+
+@app.before_server_start
+async def setup_openapi(app):
+    app.ext.openapi._servers.append(Server(
+        "http://localhost:81"
+    ))
+    
 @app.middleware("request")
 async def inject_session(request):
     # Создаем НОВУЮ сессию для этого конкретного запроса
@@ -42,23 +61,23 @@ async def get_user_by_email(email: str):
         return user
     
 @app.post("/login")
-async def login(request):
-    data = request.json
+@openapi.definition(
+    summary="Авторизация пользователя",
+    description="Принимает email и пароль, возвращает JWT токен",
+    body={"application/json": LoginRequest.model_json_schema()},
+)
+@validate(json=LoginRequest)
+async def login(request: Request, body: LoginRequest):
+    email = body.email
+    password = body.password
     
-    if not data or "email" not in data or "password" not in data:
-        raise exceptions.BadRequest("Missing email or password")
-
-    email = data.get("email")
-    password = data.get("password")
-    
-    # Получаем пользователя из БД
     result = await request.ctx.session.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
     
     # Проверка (всегда используем одно и то же сообщение для безопасности)
     if not user or not verify_password(password, user.password):
-        raise exceptions.Unauthorized("Invalid email or password")
-
+        raise Unauthorized("Invalid email or password")
+    
     # Генерируем токен
     payload = {
         "user_id": user.id,

@@ -37,4 +37,4 @@ RUN chmod +x /app/entrypoint.sh
 ENTRYPOINT ["/app/entrypoint.sh"]
 
 # Команда по умолчанию
-CMD ["python", "-m", "sanic", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "sanic", "main:app", "--host", "0.0.0.0", "--port", "8000", "--dev"]
