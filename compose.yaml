@@ -24,7 +24,7 @@ services:
 
   db:
     image: postgres:15
-    container_name: ${PROJECT_NAME:-fastapi}_postgres
+    container_name: ${PROJECT_NAME:-sanic}_postgres
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
     env_file:
@@ -32,7 +32,7 @@ services:
     ports:
       - "0:${POSTGRES_PORT:-5432}"
     labels:
-      project_name: ${PROJECT_NAME:-fastapi}
+      project_name: ${PROJECT_NAME:-sanic}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-yabankrot_db}"]
       interval: 5s
@@ -41,7 +41,7 @@ services:
 
   nginx:
     image: nginx:latest
-    container_name: ${PROJECT_NAME:-fastapi}_nginx
+    container_name: ${PROJECT_NAME:-sanic}_nginx
     ports:
       - "127.0.0.1:${NGINX_PORT:-80}:80"
     volumes:
@@ -50,11 +50,11 @@ services:
       back:
         condition: service_healthy
     labels:
-      project_name: ${PROJECT_NAME:-fastapi}
+      project_name: ${PROJECT_NAME:-sanic}
 
   dozzle:
     image: amir20/dozzle:latest
-    container_name: ${PROJECT_NAME:-fastapi}_dozzle
+    container_name: ${PROJECT_NAME:-sanic}_dozzle
     ports:
       - "${DOZZLE_PORT:-8001}:8080"
     volumes:
@@ -63,7 +63,7 @@ services:
       DOZZLE_FILTER: label=project_name=${PROJECT_NAME:-fastapi}
     read_only: true
     labels:
-      project_name: ${PROJECT_NAME:-fastapi}
+      project_name: ${PROJECT_NAME:-sanic}
 
 volumes:
   postgres_data:
