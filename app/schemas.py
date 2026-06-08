@@ -13,3 +13,11 @@ class LoginRequest(BaseModel):
             }
         }
     )
+    
+class TokenResponse(BaseModel):
+    token: str
+    
+class UserMeResponse(BaseModel):
+    id: int
+    email: str
+    full_name: str

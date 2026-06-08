@@ -9,33 +9,47 @@ from sqlalchemy import select
 
 from models import User
 from database import verify_password, AsyncSessionLocal
-from schemas import LoginRequest
+from schemas import (
+    LoginRequest,
+    TokenResponse,
+    UserMeResponse,
+)
+from auth import protected
 
 SECRET_KEY = os.getenv("SECRET_KEY", "super_secret_random_string_do_not_share")
-ALGORITHM = os.getenv("ALGORITHM", "HS256") 
+ALGORITHM = os.getenv("ALGORITHM", "HS256")
 
 app = Sanic("MySanicApp")
-Extend(app, config={
-    "oas_ui_swagger": True,
-    "oas_url_prefix": "/docs",
-    "oas_ui_config": {
-        "tryItOutEnabled": True,
-        "supportedSubmitMethods": ["get", "post", "put", "delete", "patch"],
-        "defaultModelExpandDepth": 3,
+Extend(
+    app,
+    config={
+        "oas_ui_swagger": True,
+        "oas_url_prefix": "/docs",
+        "oas_ui_config": {
+            "tryItOutEnabled": True,
+            "supportedSubmitMethods": ["get", "post", "put", "delete", "patch"],
+            "defaultModelExpandDepth": 3,
+        },
+        "oas_autospec": True,
     },
-    "oas_autospec": True, 
-})
+)
+app.ext.openapi.add_security_scheme(
+    "token", 
+    "http", 
+    scheme="bearer", 
+    bearer_format="JWT"
+)
 
 @app.before_server_start
 async def setup_openapi(app):
-    app.ext.openapi._servers.append(Server(
-        "http://localhost:81"
-    ))
-    
+    app.ext.openapi._servers.append(Server("http://localhost:81"))
+
+
 @app.middleware("request")
 async def inject_session(request):
     # Создаем НОВУЮ сессию для этого конкретного запроса
     request.ctx.session = AsyncSessionLocal()
+
 
 @app.middleware("response")
 async def close_session(request, response):
@@ -43,51 +57,94 @@ async def close_session(request, response):
     if hasattr(request.ctx, "session"):
         await request.ctx.session.close()
 
+
 @app.get("/")
 async def handle_root(request):
-    return response.json({
-        "message": "Hello from Sanic!",
-    })
-    
+    return response.json(
+        {
+            "message": "Hello from Sanic!",
+        }
+    )
+
+
 async def get_user_by_email(email: str):
     # Используем фабрику для создания сессии
     async with AsyncSessionLocal() as session:
         # Формируем запрос
         stmt = select(User).where(User.email == email)
         result = await session.execute(stmt)
-        
+
         # Получаем результат
         user = result.scalar_one_or_none()
         return user
-    
+
+
 @app.post("/login")
 @openapi.definition(
     summary="Авторизация пользователя",
     description="Принимает email и пароль, возвращает JWT токен",
     body={"application/json": LoginRequest.model_json_schema()},
+    response={
+        200: {"application/json": TokenResponse.model_json_schema()},
+        401: {"application/json": {"description": "Неверный email или пароль"}},
+    },
 )
 @validate(json=LoginRequest)
 async def login(request: Request, body: LoginRequest):
     email = body.email
     password = body.password
-    
+
     result = await request.ctx.session.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
-    
+
     # Проверка (всегда используем одно и то же сообщение для безопасности)
     if not user or not verify_password(password, user.password):
         raise Unauthorized("Invalid email or password")
-    
+
     # Генерируем токен
     payload = {
         "user_id": user.id,
         "email": user.email,
         "is_admin": user.is_admin,
-        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)
+        "exp": datetime.datetime.now(datetime.timezone.utc)
+        + datetime.timedelta(hours=24),
     }
-    
+
     token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
     return response.json({"token": token})
+
+@app.get("/me")
+@openapi.definition(
+    summary="Получение профиля текущего пользователя",
+    secured={"token": []},
+    description="Возвращает данные авторизованного пользователя на основе JWT-токена",
+    # Описываем, что ожидает получить клиент при успехе (код 200)
+    response={
+        200: {"application/json": UserMeResponse.model_json_schema()},
+        401: {"application/json": {"description": "Unauthorized"}},
+        404: {"application/json": {"description": "User not found"}},
+    },
+)
+@protected
+async def get_me(request: Request):
+    # Получаем ID из токена, который записал декоратор @protected
+    user_id = request.ctx.user.get("user_id")
+
+    # Используем сессию, созданную в middleware
+    session = request.ctx.session
+
+    # Выполняем запрос
+    result = await session.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        return response.json({"error": "User not found"}, status=404)
+
+    # Возвращаем данные
+    return response.json(
+        {"id": user.id, "email": user.email, "full_name": user.full_name}
+    )
+
 
 if __name__ == "__main__":
     host = os.getenv("APP_HOST", "0.0.0.0")
