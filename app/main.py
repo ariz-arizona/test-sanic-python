@@ -29,12 +29,14 @@ app.ext.openapi.add_security_scheme(
 
 @app.before_server_start
 async def setup_openapi(app):
+    if app.config.get("TESTING", False):
+        return
     app.ext.openapi._servers.append(Server(f"http://localhost:{NGINX_PORT}"))
 
 
 @app.middleware("request")
 async def inject_session(request):
-    # Создаем НОВУЮ сессию для этого конкретного запроса
+    # В обычном режиме создаем новую сессию
     request.ctx.session = AsyncSessionLocal()
 
 

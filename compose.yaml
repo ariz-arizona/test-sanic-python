@@ -6,6 +6,7 @@ services:
     container_name: ${PROJECT_NAME:-sanic}_app
     env_file:
       - .env
+      - app/.env
     labels:
       project_name: ${PROJECT_NAME:-sanic}
     ports:

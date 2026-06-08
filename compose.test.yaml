@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Тестовый бэкенд
+  back-test:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    labels:
+      project_name: ${PROJECT_NAME:-sanic}
+    command: poetry run pytest tests/ -v -s --tb=short --maxfail=3
+    env_file:
+      - .env
+      - app/.env
+    environment:
+      POSTGRES_DB: test
+      POSTGRES_HOST: db-test
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db-test:${POSTGRES_PORT}/test
+      TESTING: "true"
+    depends_on:
+      db-test:
+        condition: service_healthy
+    restart: "no"
+
+  # Тестовая база данных
+  db-test:
+    image: postgres:15
+    container_name: ${PROJECT_NAME:-sanic}_postgres_test
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: test
+    ports:
+      - "${TEST_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: "no"
