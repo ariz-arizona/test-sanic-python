@@ -1,0 +1,25 @@
+# Игнорируем виртуальные окружения и IDE
+.venv
+venv
+env
+.env
+.pytest_cache
+.vscode
+.idea
+
+# Игнорируем байт-код Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+
+# Игнорируем логи и базу данных (если вдруг создали её локально)
+*.log
+*.sqlite3
+*.db
+
+# Игнорируем временные файлы и папку с данными БД
+postgres_data
+.DS_Store
+.git
+.gitignore

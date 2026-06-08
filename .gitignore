@@ -1,0 +1,31 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Poetry ---
+# Если ты хочешь фиксировать зависимости (рекомендуется), оставь poetry.lock
+# Если нет — удали строку ниже
+poetry.lock
+
+# --- Docker & Environment ---
+# ВАЖНО: Никогда не коммить .env, так как там пароли!
+.env
+.env.*
+! .env.example
+
+# Локальные данные базы (если используешь bind mounts для postgres)
+postgres_data/
+
+# --- IDE & OS ---
+.vscode/
+.idea/
+.DS_Store
+*.log
+*.tmp
