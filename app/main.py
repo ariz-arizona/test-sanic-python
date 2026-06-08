@@ -15,9 +15,11 @@ from schemas import (
     UserMeResponse,
 )
 from auth import protected
+from crud_users import user_bp
 
 SECRET_KEY = os.getenv("SECRET_KEY", "super_secret_random_string_do_not_share")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
+NGINX_PORT = os.getenv("NGINX_PORT", "81")
 
 app = Sanic("MySanicApp")
 Extend(
@@ -28,21 +30,19 @@ Extend(
         "oas_ui_config": {
             "tryItOutEnabled": True,
             "supportedSubmitMethods": ["get", "post", "put", "delete", "patch"],
-            "defaultModelExpandDepth": 3,
+            "defaultModelExpandDepth": 0,
         },
         "oas_autospec": True,
     },
 )
 app.ext.openapi.add_security_scheme(
-    "token", 
-    "http", 
-    scheme="bearer", 
-    bearer_format="JWT"
+    "token", "http", scheme="bearer", bearer_format="JWT"
 )
+
 
 @app.before_server_start
 async def setup_openapi(app):
-    app.ext.openapi._servers.append(Server("http://localhost:81"))
+    app.ext.openapi._servers.append(Server(f"http://localhost:{NGINX_PORT}"))
 
 
 @app.middleware("request")
@@ -57,7 +57,13 @@ async def close_session(request, response):
     if hasattr(request.ctx, "session"):
         await request.ctx.session.close()
 
-
+@app.exception(Unauthorized)
+async def handle_unauthorized(request, exception):
+    return response.json(
+        {"description": f"{exception.status_code} Unauthorized: {exception.message}"}, 
+        status=401
+    )
+    
 @app.get("/")
 async def handle_root(request):
     return response.json(
@@ -67,16 +73,7 @@ async def handle_root(request):
     )
 
 
-async def get_user_by_email(email: str):
-    # Используем фабрику для создания сессии
-    async with AsyncSessionLocal() as session:
-        # Формируем запрос
-        stmt = select(User).where(User.email == email)
-        result = await session.execute(stmt)
-
-        # Получаем результат
-        user = result.scalar_one_or_none()
-        return user
+app.blueprint(user_bp)
 
 
 @app.post("/login")
@@ -86,7 +83,7 @@ async def get_user_by_email(email: str):
     body={"application/json": LoginRequest.model_json_schema()},
     response={
         200: {"application/json": TokenResponse.model_json_schema()},
-        401: {"application/json": {"description": "Неверный email или пароль"}},
+        401: {"application/json": {"description": "Invalid email or password"}},
     },
 )
 @validate(json=LoginRequest)
@@ -111,7 +108,9 @@ async def login(request: Request, body: LoginRequest):
     }
 
     token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
-    return response.json({"token": token})
+    token_data = TokenResponse(token=token)
+    return response.json(token_data.model_dump())
+
 
 @app.get("/me")
 @openapi.definition(
