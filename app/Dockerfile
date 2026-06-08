@@ -20,15 +20,21 @@ RUN curl -sSL https://install.python-poetry.org | python3 -
 # Устанавливаем рабочую директорию
 WORKDIR /app
 
-# Копируем конфигурацию зависимостей (для кэширования слоев Docker)
+# Копируем конфигурацию зависимостей
 COPY pyproject.toml poetry.lock* /app/
 
-# Устанавливаем зависимости (без создания virtualenv)
+# Устанавливаем зависимости
 RUN poetry config virtualenvs.create false \
     && poetry install --no-root --no-interaction --no-ansi
 
-# Копируем остальной код проекта
+# Копируем код и скрипт запуска
 COPY . /app/
 
-# В продакшене лучше использовать --workers для многопоточности
-CMD ["sanic", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# ДЕЛАЕМ СКРИПТ ИСПОЛНЯЕМЫМ (ВАЖНО!)
+RUN chmod +x /app/entrypoint.sh
+
+# Используем ENTRYPOINT для автоматизации миграций
+ENTRYPOINT ["/app/entrypoint.sh"]
+
+# Команда по умолчанию
+CMD ["python", "-m", "sanic", "main:app", "--host", "0.0.0.0", "--port", "8000"]
