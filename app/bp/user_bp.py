@@ -1,9 +1,11 @@
 from sanic import Blueprint, Request, response
 from sanic_ext import openapi
 from sqlalchemy import update, delete, select
+
 from models import User
-from auth import protected, admin_required
-from database import get_password_hash
+
+from utils.auth import protected, admin_required
+from utils.database import get_password_hash
 
 # Предполагается, что вы создали эти схемы в schemas.py
 from schemas import UserResponse, UserCreateRequest, UserUpdateRequest

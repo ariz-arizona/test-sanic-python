@@ -4,11 +4,9 @@ from sanic.exceptions import Unauthorized
 from sanic_ext import Extend
 from sanic_ext.extensions.openapi.definitions import Server
 
-from database import AsyncSessionLocal
+from utils.database import AsyncSessionLocal
 from bp import auth_bp, user_bp
 
-SECRET_KEY = os.getenv("SECRET_KEY", "super_secret_random_string_do_not_share")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
 NGINX_PORT = os.getenv("NGINX_PORT", "81")
 
 app = Sanic("MySanicApp")

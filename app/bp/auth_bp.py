@@ -7,12 +7,9 @@ from sanic_ext import openapi, validate
 from sqlalchemy import select
 
 from models import User
-from database import verify_password
 from schemas import LoginRequest, TokenResponse, UserMeResponse
-from auth import protected
-
-SECRET_KEY = os.getenv("SECRET_KEY", "super_secret_random_string_do_not_share")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
+from utils.database import verify_password
+from utils.auth import protected, jwt_encode
 
 auth_bp = Blueprint("auth", url_prefix="/auth")
 
@@ -48,7 +45,7 @@ async def login(request: Request, body: LoginRequest):
         + datetime.timedelta(hours=24),
     }
 
-    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    token = jwt_encode(payload)
     token_data = TokenResponse(token=token)
     return response.json(token_data.model_dump())
 

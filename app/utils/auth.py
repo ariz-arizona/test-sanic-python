@@ -34,3 +34,6 @@ def admin_required(f):
         return await f(request, *args, **kwargs)
     
     return decorated_function
+
+def jwt_encode(payload):
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
