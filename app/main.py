@@ -1,25 +1,18 @@
 import os
 import logging
 from sanic import Sanic, Request, response
-from sanic.exceptions import Unauthorized, BadRequest
+from sanic.exceptions import Unauthorized, BadRequest, Forbidden
 from sanic_ext import Extend
 from sanic_ext.exceptions import ValidationError
 from sanic_ext.extensions.openapi.definitions import Server
-from pydantic import ValidationError as PydanticValidationError
 
 from utils.database import get_session_factory, engine
 from bp import auth_bp, user_bp
-from logger import setup_console_logger
+from logger import logger
 
 
 NGINX_PORT = os.getenv("NGINX_PORT", "81")
-if not os.environ.get('TESTING', False):
-    logger = setup_console_logger()
-else:
-    logger = logging.getLogger("SanicApp")
-    logger.setLevel(logging.CRITICAL)
-    logger.addHandler(logging.NullHandler())
-    
+
 app = Sanic("MySanicApp")
 AsyncSessionLocal = get_session_factory(engine)
 app.config.SESSION_FACTORY = AsyncSessionLocal
@@ -60,6 +53,14 @@ async def close_session(request, response):
     # Закрываем сессию после ответа
     if hasattr(request.ctx, "session"):
         await request.ctx.session.close()
+
+@app.exception(Forbidden)
+async def handle_badrequest(request, exception):
+    logger.warning(f"Forbidden: {exception.message} | Path: {request.path} | IP: {request.ip}")
+    return response.json(
+        {"description": f"{exception.status_code} Forbidden: {exception.message}"}, 
+        status=exception.status_code
+    )
 
 @app.exception(BadRequest)
 async def handle_badrequest(request, exception):

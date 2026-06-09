@@ -12,9 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 from passlib.context import CryptContext
-from dotenv import load_dotenv
 
-load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 
@@ -33,7 +31,6 @@ def upgrade():
         sa.column('full_name', sa.String),
         sa.column('is_admin', sa.Boolean)
     )
-    
     # Забираем данные из .env с дефолтами
     admin_data = {
         'email': os.getenv('ADMIN_EMAIL', 'admin@admin.com'),

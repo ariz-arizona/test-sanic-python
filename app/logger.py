@@ -1,3 +1,4 @@
+import os
 import logging
 
 # ============ НАСТРОЙКА ЛОГГЕРА (только консоль) ============
@@ -72,3 +73,11 @@ def setup_console_logger():
     logger.addHandler(console_handler)
     
     return logger
+
+if not os.environ.get('TESTING', False):
+    logger = setup_console_logger()
+else:
+    logger = logging.getLogger("SanicApp")
+    logger.setLevel(logging.CRITICAL)
+    logger.addHandler(logging.NullHandler())
+    

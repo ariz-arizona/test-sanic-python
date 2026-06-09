@@ -162,3 +162,25 @@ async def admin_token(test_admin_data, sanic_client):
     assert response.status == 200
     assert "token" in response.json
     return response.json["token"]
+
+@pytest_asyncio.fixture
+async def test_new_user_data():
+    """Данные для создания нового пользователя (уникальные)."""
+    import time
+    timestamp = int(time.time())
+    return {
+        "email": f"test_{timestamp}@example.com",
+        "password": "newpassword123",
+        "full_name": "New Test User",
+        "is_admin": False
+    }
+
+
+@pytest_asyncio.fixture
+async def created_user_id(test_new_user_data, admin_token, sanic_client):
+    """Создает пользователя через API и возвращает его ID."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    _, response = await sanic_client.post("/users", json=test_new_user_data, headers=headers)
+    assert response.status == 201
+    assert "id" in response.json
+    return response.json["id"]
