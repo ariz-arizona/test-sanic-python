@@ -17,6 +17,8 @@ def protected(f):
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
             request.ctx.user = payload
+            request.ctx.user_id = payload.get("user_id")
+            request.ctx.user_is_admin = payload.get("is_admin", False)
         except Exception:
             raise exceptions.Unauthorized("Invalid or expired token")
             

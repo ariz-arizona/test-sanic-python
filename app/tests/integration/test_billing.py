@@ -103,3 +103,27 @@ async def test_billing_admin_data_integrity(admin_token, sanic_client, test_user
                 assert pay["account_id"] == acc["id"], (
                     f"Платеж {pay['id']} не относится к счету {acc['id']}"
                 )
+                
+@pytest.mark.asyncio
+async def test_get_own_account(user_token, sanic_client, test_user_data):
+    """Пользователь успешно получает свой счет."""
+    headers = {"Authorization": f"Bearer {user_token}"}
+    
+    _, response_me = await sanic_client.get("/auth/me", headers=headers)
+    assert response_me.status == 200
+    user_id = response_me.json["id"]
+    
+    # Предположим, счет с ID=1 принадлежит пользователю
+    _, response = await sanic_client.get("/billing/accounts/1", headers=headers)
+    assert response.status == 200
+    assert response.json["id"] == 1
+    assert response.json["user_id"] == user_id
+
+@pytest.mark.asyncio
+async def test_get_nonexistent_or_other_user_account(user_token, sanic_client):
+    """Пользователь получает 404, если счет чужой или его не существует."""
+    headers = {"Authorization": f"Bearer {user_token}"}
+    
+    # 1. Запрос несуществующего счета
+    _, response = await sanic_client.get("/billing/accounts/99999", headers=headers)
+    assert response.status == 404

@@ -6,7 +6,8 @@ Create Date: 2026-06-09 10:14:10.598790
 
 """
 from typing import Sequence, Union
-
+from sqlalchemy.dialects.postgresql import UUID # Обязательно для использования UUID
+import uuid
 from alembic import op
 import sqlalchemy as sa
 
@@ -24,22 +25,28 @@ def upgrade() -> None:
     op.create_table('accounts',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('external_id', sa.Integer(), nullable=False), # Добавили поле Integer
     sa.Column('balance', sa.Numeric(precision=12, scale=2), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
+    # Создаем индекс для поиска по аккаунту
+    op.create_index(op.f('ix_accounts_external_id'), 'accounts', ['external_id'], unique=True)
+
     op.create_table('payments',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('account_id', sa.Integer(), nullable=False),
-    sa.Column('external_id', sa.String(length=255), nullable=False),
+    # Тип UUID для внешней транзакции
+    sa.Column('external_id', UUID(as_uuid=True), nullable=False), 
     sa.Column('amount', sa.Numeric(precision=12, scale=2), nullable=False),
     sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['account_id'], ['accounts.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('external_id')
     )
+    # Создаем индекс для платежа
+    op.create_index(op.f('ix_payments_external_id'), 'payments', ['external_id'], unique=True)
     # ### end Alembic commands ###
-
 
 def downgrade() -> None:
     """Downgrade schema."""
