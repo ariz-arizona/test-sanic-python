@@ -16,9 +16,10 @@ poetry.lock
 
 # --- Docker & Environment ---
 # ВАЖНО: Никогда не коммить .env, так как там пароли!
+! .env.example
+! app/.env.example
 .env
 .env.*
-! .env.example
 
 # Локальные данные базы (если используешь bind mounts для postgres)
 postgres_data/

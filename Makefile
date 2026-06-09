@@ -3,6 +3,13 @@
 COMPOSE_FILE = compose.test.yaml
 COMPOSE_MAIN = compose.yaml
 
+# Копирование конфигурационных файлов
+env-init:
+	@echo "⚙️ Initializing environment files..."
+	cp -n .env.example .env
+	cp -n app/.env.example app/.env
+	@echo "✅ Environment files initialized."
+	
 # Запуск основного приложения
 up:
 	docker-compose -f $(COMPOSE_MAIN) up --build --detach
