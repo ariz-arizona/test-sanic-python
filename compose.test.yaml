@@ -8,7 +8,7 @@ services:
       dockerfile: Dockerfile
     labels:
       project_name: ${PROJECT_NAME:-sanic}
-    command: poetry run pytest tests/ -v -s --tb=short --maxfail=3
+    command: poetry run pytest tests/ -v --tb=short --maxfail=3 --html=reports/test-report.html --self-contained-html --junitxml=reports/junit.xml -p no:logging
     env_file:
       - .env
       - app/.env
@@ -30,6 +30,14 @@ services:
       - .env
     environment:
       POSTGRES_DB: test
+    command: >
+      postgres 
+      -c log_min_messages=panic 
+      -c log_error_verbosity=terse 
+      -c log_statement=none 
+      -c log_connections=off 
+      -c log_disconnections=off 
+      -c log_duration=off
     ports:
       - "${TEST_DB_PORT:-5433}:5432"
     healthcheck:

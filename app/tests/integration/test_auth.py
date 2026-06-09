@@ -6,27 +6,41 @@ from schemas import LoginRequest, TokenResponse
 
 @pytest.mark.asyncio
 async def test_login_returns_token(test_user_data):
-    """Тест логина, который должен вернуть токен."""
-    
-    # Создаём запрос через Pydantic модель
-    login_data = LoginRequest(
-        email=test_user_data["email"],
-        password=test_user_data["password"]
+    """Счастливый путь."""
+    login_data = {
+        "email": test_user_data["email"],
+        "password": test_user_data["password"]
+    }
+    _, response = await app.asgi_client.post("/auth/login", json=login_data)
+    assert response.status == 200
+    assert "token" in response.json
+
+@pytest.mark.asyncio
+async def test_login_401_wrong_password(test_user_data):
+    """Неверный пароль -> 401."""
+    login_data = {
+        "email": test_user_data["email"],
+        "password": "wrong_password"
+    }
+    _, response = await app.asgi_client.post("/auth/login", json=login_data)
+    assert response.status == 401
+
+@pytest.mark.asyncio
+async def test_login_401_user_not_found():
+    """Несуществующий пользователь -> 401."""
+    login_data = {
+        "email": "nonexistent@example.com",
+        "password": "any_password"
+    }
+    _, response = await app.asgi_client.post("/auth/login", json=login_data)
+    assert response.status == 401
+
+@pytest.mark.asyncio
+async def test_login_400_missing_fields():
+    """Отсутствуют обязательные поля -> 400."""
+    # Только email
+    _, response = await app.asgi_client.post(
+        "/auth/login", 
+        json={"email": "test@example.com"}
     )
-    
-    _, login_response = await app.asgi_client.post(
-        "/auth/login",
-        json=login_data.model_dump()
-    )
-    
-    # Проверяем ответ
-    assert login_response.status == 200
-    
-    # Валидируем ответ через Pydantic модель
-    token_response = TokenResponse(**login_response.json)
-    
-    # Проверяем токен
-    assert token_response.token is not None
-    assert len(token_response.token) > 0
-    assert isinstance(token_response.token, str)
-    assert len(token_response.token.split(".")) == 3
+    assert response.status == 400

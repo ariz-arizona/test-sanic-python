@@ -29,7 +29,10 @@ test = [
     "httpx (>=0.28.1,<0.29.0)",
     "factory-boy (>=3.3.3,<4.0.0)",
     "pytest-sanic (>=1.9.1,<2.0.0)",
-    "sanic-testing (>=24.6.0,<25.0.0)"
+    "sanic-testing (>=24.6.0,<25.0.0)",
+    "pytest-html>=4.1.0",
+    "pytest-xdist>=3.5.0",
+    "pytest-timeout>=2.2.0"
 ]
 
 
