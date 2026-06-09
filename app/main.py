@@ -7,7 +7,7 @@ from sanic_ext.exceptions import ValidationError
 from sanic_ext.extensions.openapi.definitions import Server
 
 from utils.database import get_session_factory, engine
-from bp import auth_bp, user_bp
+from bp import auth_bp, user_bp, billing_bp
 from logger import logger
 
 
@@ -111,6 +111,7 @@ async def handle_root(request):
 # Регистрируем блюпринты
 app.blueprint(auth_bp) 
 app.blueprint(user_bp)
+app.blueprint(billing_bp)
 
 if __name__ == "__main__":
     host = os.getenv("APP_HOST", "0.0.0.0")
