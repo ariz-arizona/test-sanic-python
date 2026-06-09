@@ -13,11 +13,15 @@ DB_NAME = os.getenv("POSTGRES_DB", "main")  # Дефолтное имя базы
 DATABASE_URL = f"postgresql+asyncpg://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 engine = create_async_engine(DATABASE_URL, echo=False)
-AsyncSessionLocal = async_sessionmaker(
-    bind=engine, 
-    class_=AsyncSession, 
-    expire_on_commit=False
-)
+def get_session_factory(engine):
+    """
+    Создает фабрику сессий на основе переданного движка.
+    """
+    return async_sessionmaker(
+        bind=engine, 
+        class_=AsyncSession, 
+        expire_on_commit=False
+    )
 
 # Если вам нужно хеширование в приложении (для регистрации пользователей)
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")

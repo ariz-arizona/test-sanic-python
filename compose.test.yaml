@@ -1,11 +1,17 @@
 version: '3.8'
 
+networks:
+  test-network:
+    driver: bridge
+    name: ${PROJECT_NAME:-sanic}-network-test
+
 services:
   # Тестовый бэкенд
   back-test:
     build:
       context: ./app
       dockerfile: Dockerfile
+    container_name: ${PROJECT_NAME:-sanic}_back_test
     labels:
       project_name: ${PROJECT_NAME:-sanic}
     command: poetry run pytest tests/ -v --tb=short --maxfail=3 --html=reports/test-report.html --self-contained-html --junitxml=reports/junit.xml -p no:logging
@@ -20,6 +26,8 @@ services:
     depends_on:
       db-test:
         condition: service_healthy
+    networks:
+      - test-network
     restart: "no"
 
   # Тестовая база данных
@@ -40,6 +48,8 @@ services:
       -c log_duration=off
     ports:
       - "${TEST_DB_PORT:-5433}:5432"
+    networks:
+      - test-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d test"]
       interval: 5s

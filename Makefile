@@ -31,3 +31,6 @@ test:
 # Остановка тестовых контейнеров
 test-down:
 	docker-compose -f $(COMPOSE_FILE) down -v
+
+test-full: test-build test
+	@echo "$(GREEN)🎉 Full test cycle completed successfully!$(NC)"

@@ -29,7 +29,9 @@ async def login(request: Request, body: LoginRequest):
     email = body.email
     password = body.password
 
-    result = await request.ctx.session.execute(select(User).where(User.email == email))
+    session = request.ctx.session
+
+    result = await session.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
 
     # Проверка (всегда используем одно и то же сообщение для безопасности)
@@ -78,5 +80,10 @@ async def get_me(request: Request):
 
     # Возвращаем данные
     return response.json(
-        {"id": user.id, "email": user.email, "full_name": user.full_name}
+        {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "is_admin": user.is_admin,
+        }
     )
