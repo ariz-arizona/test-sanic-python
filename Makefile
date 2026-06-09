@@ -1,10 +1,21 @@
-.PHONY: test test-down test-build
+.PHONY: test test-down test-build up up-down
 
 COMPOSE_FILE = compose.test.yaml
+COMPOSE_MAIN = compose.yaml
 
+# Запуск основного приложения
+up:
+	docker-compose -f $(COMPOSE_MAIN) up --build --detach
+
+# Остановка основного приложения
+up-down:
+	docker-compose -f $(COMPOSE_MAIN) down
+
+# Сборка тестовых образов
 test-build:
 	docker-compose -f $(COMPOSE_FILE) build
 
+# Запуск тестов
 test:
 	@echo "🚀 Running tests..."
 	@docker-compose -f $(COMPOSE_FILE) up --abort-on-container-exit --exit-code-from back-test; \
@@ -17,5 +28,6 @@ test:
 	fi; \
 	exit $$EXIT_CODE
 
+# Остановка тестовых контейнеров
 test-down:
 	docker-compose -f $(COMPOSE_FILE) down -v
