@@ -7,7 +7,7 @@ from .user import UserResponse, UserCreateRequest, UserUpdateRequest
 # Common schemas
 from .common import ErrorResponse
 
-from .billing import AccountSchema, PaymentSchema, AccountsResponse, PaymentsResponse
+from .billing import AccountSchema, PaymentSchema, AccountsResponse, PaymentsResponse, AccountAdminSchema
 
 __all__ = [
     # Auth
@@ -22,6 +22,7 @@ __all__ = [
     "ErrorResponse",
     #billing
     "AccountSchema",
+    "AccountAdminSchema",
     "PaymentSchema",
     "AccountsResponse",
     "PaymentsResponse",

@@ -2,9 +2,10 @@ import os
 from sanic import Blueprint, Request, response
 from sanic_ext import openapi, validate
 from sqlalchemy import select
-from models import Account, Payment  # Импортируйте ваши модели
-from utils.auth import protected  # Ваш декоратор для проверки JWT
-from schemas import AccountsResponse, PaymentsResponse
+from sqlalchemy.orm import selectinload
+from models import Account, Payment 
+from utils.auth import protected, admin_required
+from schemas import AccountsResponse, PaymentsResponse, AccountAdminSchema
 
 billing_bp = Blueprint("billing", url_prefix="/billing")
 
@@ -56,3 +57,30 @@ async def get_payments(request: Request):
     data = PaymentsResponse(payments=payments)
     
     return response.json(data.model_dump(mode='json'))
+
+@billing_bp.get("/user/<user_id:int>")
+@protected
+@admin_required
+@openapi.definition(
+    summary="Получение счетов пользователя (только для админов)",
+    description="Админ может получить список счетов любого пользователя по его ID",
+    response={
+        200: {"application/json": AccountsResponse.model_json_schema()},
+        403: {"description": "Access denied: Admins only"},
+    },
+)
+async def get_user_accounts_by_admin(request: Request, user_id: int):
+    session = request.ctx.session
+
+    stmt = (
+        select(Account)
+        .options(selectinload(Account.payments))
+        .where(Account.user_id == user_id)
+    )
+    result = await session.execute(stmt)
+    accounts = result.scalars().all()
+
+    # Используем AccountAdminSchema с платежами
+    data = [AccountAdminSchema.model_validate(acc).model_dump(mode='json') for acc in accounts]
+    
+    return response.json({"accounts": data})

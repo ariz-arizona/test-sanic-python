@@ -50,3 +50,56 @@ async def test_user_can_access_own_billing_data(user_token, sanic_client):
         assert pay["account_id"] in user_account_ids, (
             f"Платеж {pay['id']} привязан к чужому счету {pay['account_id']}"
         )
+        
+@pytest.mark.asyncio
+async def test_billing_admin_endpoint_permissions(admin_token, user_token, sanic_client):
+    """Тест прав доступа: админ может, юзер — нет."""
+    target_user_id = 1  # ID пользователя для проверки
+    
+    # 1. Обычный пользователь (403 Forbidden)
+    headers_user = {"Authorization": f"Bearer {user_token}"}
+    _, response = await sanic_client.get(f"/billing/user/{target_user_id}", headers=headers_user)
+    assert response.status == 403
+
+    # 2. Админ (200 OK)
+    headers_admin = {"Authorization": f"Bearer {admin_token}"}
+    _, response = await sanic_client.get(f"/billing/user/{target_user_id}", headers=headers_admin)
+    assert response.status == 200
+
+@pytest.mark.asyncio
+async def test_billing_admin_invalid_id(admin_token, sanic_client):
+    """При несуществующем ID пользователя (или если данных нет) API должен корректно обрабатывать."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    
+    # Запрос для несуществующего ID (например, 999999)
+    _, response = await sanic_client.get("/billing/user/999999", headers=headers)
+    
+    # Ожидаем пустой список счетов, а не ошибку 500
+    assert response.status == 200
+    assert response.json["accounts"] == []
+
+@pytest.mark.asyncio
+async def test_billing_admin_data_integrity(admin_token, sanic_client, test_user_data):
+    """Проверка целостности данных: счета и платежи принадлежат нужному пользователю."""
+    
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    _, me_response = await sanic_client.get("/auth/me", headers=headers)
+    
+    assert me_response.status == 200
+    user_id = me_response.json["id"]
+    
+    _, response = await sanic_client.get(f"/billing/user/{user_id}", headers=headers)
+    assert response.status == 200
+    
+    accounts = response.json["accounts"]
+    
+    for acc in accounts:
+        # Проверка 1: Счета принадлежат запрошенному пользователю
+        assert acc["user_id"] == user_id, f"Счет {acc['id']} принадлежит другому пользователю"
+        
+        # Проверка 2: Если есть платежи, они принадлежат этому счету
+        if "payments" in acc:
+            for pay in acc["payments"]:
+                assert pay["account_id"] == acc["id"], (
+                    f"Платеж {pay['id']} не относится к счету {acc['id']}"
+                )

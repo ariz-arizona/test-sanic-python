@@ -20,7 +20,10 @@ class PaymentSchema(BaseModel):
 
     class Config:
         from_attributes = True
-
+        
+class AccountAdminSchema(AccountSchema):
+    payments: List["PaymentSchema"] = []
+    
 class AccountsResponse(BaseModel):
     total_accounts: int
     accounts: List[AccountSchema]
