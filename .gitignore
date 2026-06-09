@@ -19,7 +19,6 @@ poetry.lock
 ! .env.example
 ! app/.env.example
 .env
-.env.*
 
 # Локальные данные базы (если используешь bind mounts для postgres)
 postgres_data/
